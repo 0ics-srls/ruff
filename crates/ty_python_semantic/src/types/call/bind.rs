@@ -2903,7 +2903,7 @@ impl<'db> CallableBinding<'db> {
     fn filter_overloads_using_any_or_unknown(
         &mut self,
         db: &'db dyn Db,
-        _constraints: &ConstraintSetBuilder<'db>,
+        constraints: &ConstraintSetBuilder<'db>,
         arguments: &CallArguments<'_, 'db>,
         matching_overload_indexes: &[usize],
     ) {
@@ -2936,9 +2936,10 @@ impl<'db> CallableBinding<'db> {
                         overload.signature.parameters()[parameter_index].annotated_type();
                     let first_parameter_type = &mut first_parameter_types[parameter_index];
                     if let Some(first_parameter_type) = first_parameter_type {
-                        // Step 5 must compare the overload declarations themselves, not whether
-                        // the current call's inferred constraints can make them look equivalent.
-                        if !first_parameter_type.is_equivalent_to(db, current_parameter_type) {
+                        if !first_parameter_type
+                            .when_equivalent_to(db, current_parameter_type, constraints)
+                            .is_always_satisfied(db)
+                        {
                             participating_parameter_indexes.insert(parameter_index);
                         }
                     } else {
@@ -3095,7 +3096,8 @@ impl<'db> CallableBinding<'db> {
                 matching_overloads.all(|(_, overload)| {
                     overload
                         .return_type()
-                        .is_equivalent_to(db, first_overload_return_type)
+                        .when_equivalent_to(db, first_overload_return_type, constraints)
+                        .is_always_satisfied(db)
                 })
             } else {
                 // No matching overload
