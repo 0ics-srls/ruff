@@ -5574,7 +5574,7 @@ impl<'db> Type<'db> {
                 }))
             }),
 
-            Type::ProtocolInstance(instance) => {
+            Type::ProtocolInstance(instance) => visitor.visit(self, || {
                 // TODO: Add tests for materialization once subtyping/assignability is implemented for
                 // protocols. It _might_ require changing the logic here because:
                 //
@@ -5582,8 +5582,10 @@ impl<'db> Type<'db> {
                 // > read-only property members, and method members, on protocols act covariantly;
                 // > write-only property members act contravariantly; and read/write attribute
                 // > members on protocols act invariantly
-                Type::ProtocolInstance(instance.apply_type_mapping_impl(db, type_mapping, tcx, visitor))
-            }
+                Type::ProtocolInstance(
+                    instance.apply_type_mapping_impl(db, type_mapping, tcx, visitor),
+                )
+            }),
 
             Type::KnownBoundMethod(KnownBoundMethodType::FunctionTypeDunderGet(function)) => {
                 Type::KnownBoundMethod(KnownBoundMethodType::FunctionTypeDunderGet(
@@ -5889,7 +5891,9 @@ impl<'db> Type<'db> {
             }
 
             Type::ProtocolInstance(instance) => {
-                instance.find_legacy_typevars_impl(db, binding_context, typevars, visitor);
+                visitor.visit(self, || {
+                    instance.find_legacy_typevars_impl(db, binding_context, typevars, visitor);
+                });
             }
 
             Type::NewTypeInstance(_) => {
