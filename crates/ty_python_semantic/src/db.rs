@@ -1,14 +1,11 @@
 use crate::AnalysisSettings;
 use crate::lint::{LintRegistry, RuleSelection};
 use ruff_db::files::File;
-use ty_module_resolver::Db as ModuleResolverDb;
+use ty_semantic_index::Db as SemanticIndexDb;
 
 /// Database giving access to semantic information about a Python program.
 #[salsa::db]
-pub trait Db: ModuleResolverDb {
-    /// Returns `true` if the file should be checked.
-    fn should_check_file(&self, file: File) -> bool;
-
+pub trait Db: SemanticIndexDb {
     /// Resolves the rule selection for a given file.
     fn rule_selection(&self, file: File) -> &RuleSelection;
 
@@ -24,12 +21,13 @@ pub trait Db: ModuleResolverDb {
 pub(crate) mod tests {
     use std::sync::{Arc, Mutex};
 
-    use crate::program::Program;
     use crate::{
-        AnalysisSettings, FallibleStrategy, ProgramSettings, PythonPlatform, PythonVersionSource,
-        PythonVersionWithSource, default_lint_registry,
+        AnalysisSettings, PythonVersionSource, PythonVersionWithSource, default_lint_registry,
     };
     use ty_module_resolver::SearchPathSettings;
+    use ty_semantic_index::program::Program;
+    use ty_semantic_index::program::{FallibleStrategy, ProgramSettings};
+    use ty_site_packages::PythonPlatform;
 
     use super::Db;
     use crate::lint::{LintRegistry, RuleSelection};
@@ -125,11 +123,14 @@ pub(crate) mod tests {
     }
 
     #[salsa::db]
-    impl Db for TestDb {
+    impl ty_semantic_index::Db for TestDb {
         fn should_check_file(&self, file: File) -> bool {
             !file.path(self).is_vendored_path()
         }
+    }
 
+    #[salsa::db]
+    impl Db for TestDb {
         fn rule_selection(&self, _file: File) -> &RuleSelection {
             &self.rule_selection
         }
