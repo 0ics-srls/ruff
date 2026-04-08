@@ -1,5 +1,6 @@
 use lsp_types::{
-    self as types, ClientCapabilities, CodeActionKind, CodeActionOptions, CompletionOptions,
+    self as types, CallHierarchyServerCapability, ClientCapabilities, CodeActionKind,
+    CodeActionOptions, CompletionOptions,
     DeclarationCapability, DiagnosticOptions, DiagnosticServerCapabilities,
     HoverProviderCapability, InlayHintOptions, InlayHintServerCapabilities, MarkupKind,
     NotebookCellSelector, NotebookSelector, OneOf, RenameOptions, SelectionRangeProviderCapability,
@@ -469,6 +470,7 @@ pub(crate) fn server_capabilities(
             }),
             ..Default::default()
         }),
+        call_hierarchy_provider: Some(CallHierarchyServerCapability::Simple(true)),
         type_hierarchy_provider: Some(OneOf::Left(true)),
         ..Default::default()
     }

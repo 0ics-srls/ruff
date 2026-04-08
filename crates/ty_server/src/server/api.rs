@@ -7,6 +7,7 @@ use lsp_types::notification::Notification;
 use lsp_types::request::Request;
 use std::panic::{AssertUnwindSafe, UnwindSafe};
 
+mod call_hierarchy;
 mod diagnostics;
 mod notifications;
 mod requests;
@@ -106,6 +107,21 @@ pub(super) fn request(req: server::Request) -> Task {
         >(req, BackgroundSchedule::Worker),
         requests::WorkspaceSymbolRequestHandler::METHOD => background_request_task::<
             requests::WorkspaceSymbolRequestHandler,
+        >(
+            req, BackgroundSchedule::Worker
+        ),
+        requests::PrepareCallHierarchyRequestHandler::METHOD => background_document_request_task::<
+            requests::PrepareCallHierarchyRequestHandler,
+        >(
+            req, BackgroundSchedule::Worker
+        ),
+        requests::CallHierarchyIncomingCallsRequestHandler::METHOD => background_request_task::<
+            requests::CallHierarchyIncomingCallsRequestHandler,
+        >(
+            req, BackgroundSchedule::Worker
+        ),
+        requests::CallHierarchyOutgoingCallsRequestHandler::METHOD => background_request_task::<
+            requests::CallHierarchyOutgoingCallsRequestHandler,
         >(
             req, BackgroundSchedule::Worker
         ),
